@@ -262,4 +262,58 @@ textarea { min-height: 96px; resize: vertical; }
 }
 .stack-rail .rail-block:first-child { border-top: 0; }
 .stack-rail .rail-scroll { flex: 1; min-height: 0; }
-.strip { display: none !important; }
+
+/* 切口 8：五页值机布局，残缺台标同源示警，禁止假绿。 */
+.desk { height: 100%; display: grid; grid-template-rows: 64px 52px minmax(0, 1fr); }
+.stage-grid.single { grid-template-columns: minmax(0, 1fr); }
+.sheet { height: 100%; }
+.strip { display: flex !important; }
+
+.badge {
+  font-style: normal;
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.ok-badge { background: rgba(143, 191, 154, 0.22); color: var(--ok); border: 1px solid var(--ok); }
+.half-badge { background: rgba(224, 122, 98, 0.22); color: var(--coral); border: 1px solid var(--coral); }
+
+.ps-name {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.slot-card.half, .ps-card.half { border-color: var(--coral); box-shadow: inset 3px 0 0 var(--coral); }
+.scrap-card.ps-half { border-color: var(--coral); }
+
+.ps-board { padding: 0 14px 12px; }
+.ps-board h3 { margin: 2px 0 8px; font-size: 16px; }
+.ps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.ps-card {
+  background: #241f1b;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+}
+.ps-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ps-card .tiny { color: var(--muted); }
+
+.half-warn {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--coral);
+  background: rgba(224, 122, 98, 0.12);
+  border: 1px solid var(--coral);
+  font-size: 13px;
+}
+li.ps-half-reason { font-weight: 700; }
+

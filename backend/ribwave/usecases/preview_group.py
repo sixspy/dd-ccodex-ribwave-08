@@ -9,6 +9,7 @@ from __future__ import annotations
 from ribwave.config import Settings
 from ribwave.domain.group_codec import CodecError, GroupCodec, normalize_hex
 from ribwave.domain.models import Reason
+from ribwave.rds.cuts.cut_08_ps_half import REASON_CODE, REASON_TEXT, is_ps_short_frame
 from ribwave.repos.base import DeskConnection
 from ribwave.repos.pi_repo import PiRepo
 from ribwave.repos.power_repo import PowerRepo
@@ -32,9 +33,16 @@ class PreviewGroup:
             group = self.codec.parse(hex_body)
         except CodecError as exc:
             extra = exc.extra or {}
+            kept = str(extra.get("normalized") or normalized)
+            # 切口 8（乙路径）：节目名分段短帧精准归类 PS_HALF，剥进废组匣独立计数，
+            # 不与 HEX_GARBAGE 等其它废组混在同一个判语里。
+            if exc.code == "SHORT_GROUP" or is_ps_short_frame(kept):
+                reasons = [Reason(REASON_CODE, REASON_TEXT)]
+            else:
+                reasons = [Reason(exc.code, exc.text)]
             return _blank(
-                [Reason(exc.code, exc.text)],
-                normalized=str(extra.get("normalized") or normalized),
+                reasons,
+                normalized=kept,
                 uecp=extra.get("uecp"),
             )
         reading = self.codec.interpret(group)

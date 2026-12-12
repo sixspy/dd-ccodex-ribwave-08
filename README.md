@@ -34,5 +34,6 @@ uvicorn ribwave.app:app --host 127.0.0.1 --port 15211
 - `POST /api/studio/push` 带号、十六进制、备注
 - `POST /api/studio/decode`
 - `GET /api/studio/on-air`
+- `GET /api/studio/ps-board` 各节目识别的八字符台标拼装面（完整/残缺同源状态）
 - `GET /api/studio/scrap`
 - `GET /api/studio/power`

@@ -66,6 +66,11 @@ def build_router(settings: Settings):
         del staff
         return boards.on_air()
 
+    @router.get("/api/studio/ps-board")
+    def studio_ps_board(staff: dict = Depends(require_staff)) -> list:
+        del staff
+        return boards.ps_overview()
+
     @router.get("/api/studio/scrap")
     def studio_scrap(staff: dict = Depends(require_staff)) -> list:
         del staff

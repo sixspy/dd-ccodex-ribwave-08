@@ -89,4 +89,6 @@ def test_architecture_is_not_the_old_feed_pair():
 
     rows = discover()
     assert [row["id"] for row in rows] == list(range(1, 16))
-    assert all(row["wired"] is False for row in rows)
+    # 切口 8（节目名半截）已按乙路径接线，其余切口仍是潜伏状态。
+    assert next(row for row in rows if row["id"] == 8)["wired"] is True
+    assert all(row["wired"] is False for row in rows if row["id"] != 8)

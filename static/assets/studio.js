@@ -13,6 +13,7 @@ createApp({
     const onAir = ref([]);
     const scrap = ref([]);
     const power = ref([]);
+    const psBoard = ref([]);
     const preview = ref(null);
     const selectedId = ref(0);
     const form = ref({ reel_no: "JW-LIVE-01", hex_body: "", note: "" });
@@ -53,6 +54,7 @@ createApp({
       onAir.value = await api("/api/studio/on-air");
       scrap.value = await api("/api/studio/scrap");
       power.value = await api("/api/studio/power");
+      psBoard.value = await api("/api/studio/ps-board");
     }
 
     async function doLogin() {
@@ -133,6 +135,18 @@ createApp({
       }
     }
 
+    const page = ref("composer");
+    const pages = [
+      { key: "composer", label: "组块作曲" },
+      { key: "air", label: "正式播出册" },
+      { key: "scrap", label: "废组匣" },
+      { key: "timeline", label: "带轴时间线" },
+      { key: "power", label: "发射功率板" },
+    ];
+    function goto(key) {
+      page.value = key;
+    }
+
     onMounted(async () => {
       if (!token.value) return;
       try {
@@ -145,7 +159,8 @@ createApp({
 
     return {
       token, user, badge, pin, err, busy, reels, onAir, scrap, power,
-      preview, selectedId, form, doLogin, logout, pick, decode, push,
+      psBoard, preview, selectedId, form, page, pages, goto,
+      doLogin, logout, pick, decode, push,
     };
   },
   template: `
@@ -153,7 +168,7 @@ createApp({
       <form class="gate-card" @submit.prevent="doLogin">
         <p class="eyebrow">RIBWAVE</p>
         <h1>江岸发射台</h1>
-        <p class="lede">单屏机房：左带轴时间线 · 中组块作曲 · 右功率针/在播/废组。没有五页签。</p>
+        <p class="lede">值机五页：组块作曲 · 正式播出册 · 废组匣 · 带轴时间线 · 发射功率板。残缺台标同源示警，不拿空格凑数。</p>
         <label>工号</label>
         <input v-model="badge" autocomplete="username" />
         <label>口令</label>
@@ -162,11 +177,11 @@ createApp({
         <button class="primary" type="submit" :disabled="busy">进入机房</button>
       </form>
     </div>
-    <div v-else class="desk desk-tri">
+    <div v-else class="desk">
       <header class="topbar">
         <div class="brand">
           <strong>江岸发射台</strong>
-          <span>{{ user.desk }} · {{ user.display_name }} · 三栏同屏</span>
+          <span>{{ user.desk }} · {{ user.display_name }} · 节目名半截禁入正式播出（剥废留正）</span>
         </div>
         <div class="row">
           <span class="err">{{ err }}</span>
@@ -174,18 +189,83 @@ createApp({
           <button class="ghost" type="button" @click="logout">交班</button>
         </div>
       </header>
-      <main class="stage tri">
-        <reel-lane :reels="reels" :selected-id="selectedId" @pick="pick"></reel-lane>
+      <nav class="strip">
+        <button v-for="item in pages" :key="item.key" type="button" :class="{ on: page === item.key }" @click="goto(item.key)">{{ item.label }}</button>
+      </nav>
+      <main class="stage stage-grid single">
         <block-deck
+          v-if="page === 'composer'"
           heading="组块作曲台"
           :form="form"
           :preview="preview"
+          :ps-board="psBoard"
           :busy="busy"
           :show-blocks="true"
           @decode="decode"
           @push="push"
         ></block-deck>
-        <meter-rail :power="power" :on-air="onAir" :scrap="scrap"></meter-rail>
+        <section v-else-if="page === 'air'" class="sheet">
+          <header class="deck-head"><p class="eyebrow">在播</p><h2>正式播出册</h2></header>
+          <div class="sheet-scroll book-grid">
+            <article v-for="slot in onAir" :key="slot.id" class="slot-card" :class="{ half: slot.ps_complete === false }">
+              <strong>{{ slot.call_name || slot.pi_hex }} · {{ slot.group_code }}</strong>
+              <span class="sub">{{ slot.encoder_lane }} · {{ slot.pty_name }}</span>
+              <span class="ps" v-if="slot.ps_assembled">
+                节目名 <em class="ps-name">{{ slot.ps_assembled }}</em>
+                <i v-if="slot.ps_complete === false" class="badge half-badge">残缺 · 缺段 {{ slot.ps_missing.join(',') }}</i>
+                <i v-else class="badge ok-badge">完整</i>
+              </span>
+              <span class="ps" v-else-if="slot.segment_text">段 {{ slot.segment_addr }}：{{ slot.segment_text }}</span>
+              <div class="freq" v-if="slot.af_plan && slot.af_plan.length">
+                <i v-for="mhz in slot.af_plan" :key="mhz">{{ Number(mhz).toFixed(1) }}</i>
+              </div>
+            </article>
+            <p v-if="!onAir.length" class="empty">正式播出册还是空的</p>
+          </div>
+        </section>
+        <section v-else-if="page === 'scrap'" class="sheet">
+          <header class="deck-head"><p class="eyebrow">废组</p><h2>废组匣</h2></header>
+          <div class="sheet-scroll">
+            <article v-for="ticket in scrap" :key="ticket.id" class="scrap-card" :class="{ 'ps-half': ticket.reason_code === 'PS_HALF' }">
+              <strong>{{ ticket.reel_no || ('带轴 ' + ticket.reel_id) }} <i class="badge" :class="ticket.reason_code === 'PS_HALF' ? 'half-badge' : ''">{{ ticket.reason_code }}</i></strong>
+              <span class="ps">{{ ticket.reason_text }}</span>
+            </article>
+            <p v-if="!scrap.length" class="empty">废组匣是空的</p>
+          </div>
+        </section>
+        <section v-else-if="page === 'timeline'" class="sheet">
+          <header class="deck-head"><p class="eyebrow">带轴</p><h2>入台带轴时间线</h2></header>
+          <div class="sheet-scroll">
+            <button
+              v-for="row in reels"
+              :key="row.id"
+              class="reel-card"
+              :class="{ on: row.id === selectedId, bad: row.verdict !== 'aired', good: row.verdict === 'aired' }"
+              @click="pick(row)"
+            >
+              <span class="tick">{{ String(row.received_at).replace('T', ' ').replace('+00:00', '') }}</span>
+              <strong>{{ row.reel_no }}</strong>
+              <em class="chip" :class="row.verdict === 'aired' ? 'good' : 'bad'">{{ row.verdict === 'aired' ? '在播' : '废组' }}</em>
+              <span class="meta">{{ row.pi_hex || '----' }} · {{ row.group_label || '未解' }} · {{ row.badge }}</span>
+              <span class="ps">{{ row.ps_text || row.note || '没有备注' }}</span>
+            </button>
+            <p v-if="!reels.length" class="empty">这班还没有带轴</p>
+          </div>
+        </section>
+        <section v-else class="sheet">
+          <header class="deck-head"><p class="eyebrow">功率</p><h2>发射功率板</h2></header>
+          <div class="sheet-scroll">
+            <article v-for="needle in power" :key="needle.site_code" class="needle" :class="{ hot: needle.over }">
+              <header>
+                <strong>{{ needle.site_name }}</strong>
+                <span>{{ needle.alarm }}</span>
+              </header>
+              <div class="sub">{{ needle.needle_w }} / {{ needle.licensed_w }} 瓦 · 驻波 {{ needle.vswr }}</div>
+              <div class="well"><span :style="{ width: Math.max(4, Math.min(100, Math.round((Number(needle.ratio) || 0) * 100))) + '%' }"></span></div>
+            </article>
+            <p v-if="!power.length" class="empty">功率板还没有针位</p>
+          </div>
+        </section>
       </main>
     </div>
   `,
